@@ -200,7 +200,7 @@
   // Die URL des geschützten Cloudflare Workers. Dort – nicht hier – liegt
   // der OpenAI-Schlüssel. Nach dem ersten Deployment wird diese Platzhalter-URL
   // durch die echte Worker-Adresse ersetzt.
-  const API_ENDPOINT = "HIER_WORKER_URL_EINFUEGEN";
+  const API_ENDPOINT = "https://sales-vorbereitungshelfer-api.berndraesig-cpu.workers.dev";
 
   const MODEL = "gpt-5.6-sol";
 
@@ -501,3 +501,5 @@
 </script>
 </body>
 </html>
+230:    if (API_ENDPOINT === "HIER_WORKER_URL_EINFUEGEN") {
+260:      const response = await fetch(API_ENDPOINT, {
