@@ -1,0 +1,12 @@
+# Zugangsdaten und lokale Konfiguration gehören nie ins Repository.
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# Betriebssystem- und Editor-Dateien
+.DS_Store
+
+# Abhängigkeiten und lokale Build-Ausgaben
+node_modules/
+dist/
