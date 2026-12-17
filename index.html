@@ -126,15 +126,6 @@
     margin-top: 10px;
   }
   .secondary:hover:not(:disabled) { background: var(--brand-soft); }
-  .logbar {
-    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-    color: var(--muted); font-size: 0.85rem; margin-top: 8px;
-  }
-  .logbar button {
-    background: transparent; color: var(--brand); border: 0; padding: 0;
-    font-size: 0.85rem; font-weight: 600; text-decoration: underline; cursor: pointer;
-  }
-  .logbar button:hover:not(:disabled) { background: transparent; color: var(--brand-hover); }
   @media (max-width: 600px) {
     .grid { grid-template-columns: 1fr; }
     .card { padding: 18px; }
@@ -184,11 +175,6 @@
     <div class="error" id="error"></div>
   </form>
 
-  <div class="logbar">
-    <span id="logCount">Logbuch: 0 Einträge</span>
-    <button type="button" id="logDownload">Log herunterladen (CSV)</button>
-    <button type="button" id="logClear">Log leeren</button>
-  </div>
 
   <section id="result" class="card" aria-live="polite">
     <h2>Vorbereitete Gesprächsfragen</h2>
@@ -341,75 +327,8 @@
     } finally {
       clearTimeout(timer);
       setLoading(false);
-      // Logbuch-Eintrag schreiben (niemals den API-Schlüssel mitloggen!)
-      writeLog({
-        zeitpunkt: new Date().toLocaleString("de-DE"),
-        branche: art,
-        groesse: groesse,
-        gespraechsziel: zielLabel,
-        modell: MODEL,
-        status: resultText ? "erfolgreich" : "Fehler",
-        http_status: httpStatus,
-        dauer_sekunden: ((Date.now() - startedAt) / 1000).toFixed(1).replace(".", ","),
-        tokens_eingabe: usage ? usage.input_tokens : "",
-        tokens_ausgabe: usage ? usage.output_tokens : "",
-        anzahl_fragen: resultText ? (resultText.match(/^\s*\d+[.)]\s/gm) || []).length : "",
-        fehlermeldung: resultText ? "" : errorEl.innerText.replace(/\s+/g, " ").trim(),
-        ergebnis: resultText
-      });
     }
   });
-
-  // ---------------------------------------------------------------------
-  // Logbuch: gespeichert im Browser (localStorage), Download als CSV
-  // ---------------------------------------------------------------------
-  const LOG_KEY = "sales-vorbereitungshelfer-log";
-  const LOG_MAX = 500;
-
-  function readLog() {
-    try { return JSON.parse(localStorage.getItem(LOG_KEY)) || []; } catch { return []; }
-  }
-
-  function writeLog(entry) {
-    const log = readLog();
-    log.push(entry);
-    while (log.length > LOG_MAX) log.shift();
-    try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch { /* Speicher voll oder gesperrt */ }
-    updateLogCount();
-  }
-
-  function updateLogCount() {
-    const n = readLog().length;
-    document.getElementById("logCount").textContent = "Logbuch: " + n + (n === 1 ? " Eintrag" : " Einträge");
-  }
-
-  function csvCell(value) {
-    const text = String(value === undefined || value === null ? "" : value);
-    return '"' + text.replace(/"/g, '""') + '"';
-  }
-
-  document.getElementById("logDownload").addEventListener("click", () => {
-    const log = readLog();
-    if (!log.length) { statusEl.textContent = "Das Logbuch ist noch leer."; return; }
-    const columns = Object.keys(log[0]);
-    const lines = [columns.map(csvCell).join(";")];
-    for (const entry of log) lines.push(columns.map((c) => csvCell(entry[c])).join(";"));
-    // \uFEFF sorgt dafür, dass Excel die Umlaute richtig anzeigt
-    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "logbuch-sales-vorbereitung-" + new Date().toISOString().slice(0, 10) + ".csv";
-    link.click();
-    URL.revokeObjectURL(link.href);
-  });
-
-  document.getElementById("logClear").addEventListener("click", () => {
-    if (!confirm("Alle Logbuch-Einträge löschen? Vorher am besten herunterladen.")) return;
-    try { localStorage.removeItem(LOG_KEY); } catch {}
-    updateLogCount();
-  });
-
-  updateLogCount();
 
   // Text robust auslesen: output → nur Einträge vom Typ "message" → nur Teile vom Typ "output_text"
   function extractText(data) {
